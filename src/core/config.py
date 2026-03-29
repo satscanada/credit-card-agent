@@ -36,11 +36,11 @@ class Settings(BaseSettings):
     )
 
     # MCP Server
-    mcp_server_url: str = Field(default="http://localhost:8001", description="MCP server base URL")
+    mcp_server_url: str = Field(default="http://localhost:7101", description="MCP server base URL")
 
     # App URLs
-    api_url: str = Field(default="http://localhost:8000", description="FastAPI server URL")
-    frontend_url: str = Field(default="http://localhost:3000", description="Next.js frontend URL")
+    api_url: str = Field(default="http://localhost:7102", description="FastAPI server URL")
+    frontend_url: str = Field(default="http://localhost:7103", description="Next.js frontend URL")
 
     @field_validator("database_url")
     @classmethod

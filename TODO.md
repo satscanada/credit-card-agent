@@ -136,35 +136,35 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 
 ### Phase 4: MCP Server — 4 Tools (45 min)
 
-- [ ] **4.1** Create `src/mcp_server/schemas.py` — Pydantic models for all tool inputs/outputs
-- [ ] **4.2** Create `src/mcp_server/tools.py` — implement all 4 tool functions
+- [x] **4.1** Create `src/mcp_server/schemas.py` — Pydantic models for all tool inputs/outputs
+- [x] **4.2** Create `src/mcp_server/tools.py` — implement all 4 tool functions
   - `query_transactions(filters: QueryFilters) -> list[TransactionOut]`
   - `get_statistics(period: str, bank_name: str | None) -> StatsOut`
   - `search_similar(query_text: str, limit: int = 10) -> list[SimilarTransaction]`
   - `detect_subscriptions(confidence_threshold: float = 0.7) -> list[Subscription]`
-- [ ] **4.3** Create `src/mcp_server/main.py` — FastAPI app on port 8001
+- [x] **4.3** Create `src/mcp_server/main.py` — FastAPI app on port 7101
   - Register each tool as a POST endpoint at `/tools/{tool_name}`
   - Add `/tools` GET endpoint that lists all available tools with schemas
   - Add `/health` endpoint
-- [ ] **4.4** Implement `detect_subscriptions` heuristic:
+- [x] **4.4** Implement `detect_subscriptions` heuristic:
   - Group by `lower(description)`
   - Count occurrences per group
   - Calculate median interval between dates
   - Flag as subscription if interval 25–35 days and amount variance < 5%
-- [ ] **4.5** Start MCP server — `uv run uvicorn src.mcp_server.main:app --port 8001 --reload`
-- [ ] **4.6** Test all tools via curl or HTTPie
-  - `curl http://localhost:8001/tools`
-  - `curl -X POST http://localhost:8001/tools/get_statistics -d '{"period": "month"}'`
+- [x] **4.5** Start MCP server — `uv run uvicorn src.mcp_server.main:app --port 7101 --reload`
+- [x] **4.6** Test all tools via curl or HTTPie
+  - `curl http://localhost:7101/tools`
+  - `curl -X POST http://localhost:7101/tools/get_statistics -H "Content-Type: application/json" -d '{"period": "month"}'`
 
 ### Phase 5: LiteLLM Configuration (30 min)
 
 - [ ] **5.1** Create `src/core/litellm_config.py`
-  - Configure primary model: `gemini/gemini-2.5-flash-preview-04-17`
-  - Configure fallback model: `claude/claude-haiku-4-5`
+  - Configure primary model: `gemini-3-flash-preview` via proxy `http://127.0.0.1:4000/v1`
+  - Configure fallback model: `claude-haiku-4-5`
   - Add retry logic (3 attempts, exponential backoff)
 - [ ] **5.2** Create `src/core/mcp_client.py` — thin wrapper to call MCP server tools via HTTP
-- [ ] **5.3** Test LiteLLM call — `uv run python -c "import litellm; r = litellm.completion(model='gemini/gemini-2.5-flash-preview-04-17', messages=[{'role':'user','content':'hello'}]); print(r.choices[0].message.content)"`
-- [ ] **5.4** Test fallback model — rerun same call with `model='claude/claude-haiku-4-5'` to confirm both models are reachable
+- [ ] **5.3** Test LiteLLM call — `uv run python -c "import litellm; r = litellm.completion(model='gemini-3-flash-preview', messages=[{'role':'user','content':'hello'}]); print(r.choices[0].message.content)"`
+- [ ] **5.4** Test fallback model — rerun same call with `model='claude-haiku-4-5'` to confirm both models are reachable
 
 ---
 
