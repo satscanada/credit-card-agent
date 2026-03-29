@@ -21,6 +21,7 @@ class Settings(BaseSettings):
 
     # Voyage AI
     voyage_ai_api_key: str = Field(..., description="Voyage AI API key")
+    voyage_model: str = Field(default="voyage-4", description="Voyage AI embedding model")
 
     # LiteLLM
     litellm_api_key: str = Field(..., description="LiteLLM API key")

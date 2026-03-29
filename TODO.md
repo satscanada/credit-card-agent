@@ -87,16 +87,16 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 - [x] **2.2** Create `src/core/models.py` — `Transaction` ORM model with `vector(1024)` column
 - [x] **2.3** Initialise Alembic — `uv run alembic init alembic`
 - [x] **2.4** Configure `alembic/env.py` to use async engine and import models
-- [ ] **2.5** Generate initial migration — `uv run alembic revision --autogenerate -m "initial_schema"`
-- [ ] **2.6** Add `CREATE EXTENSION IF NOT EXISTS vector;` at top of migration `upgrade()` function
-- [ ] **2.7** Add IVFFlat index on `embedding` column in migration
-- [ ] **2.8** Apply migration — `uv run alembic upgrade head`
-- [ ] **2.9** Verify schema — `psql -h localhost -U postgres -d creditcard_agent -c "\d transactions"`
+- [x] **2.5** Generate initial migration — `uv run alembic revision --autogenerate -m "initial_schema"`
+- [x] **2.6** Add `CREATE EXTENSION IF NOT EXISTS vector;` at top of migration `upgrade()` function
+- [x] **2.7** Add IVFFlat index on `embedding` column in migration
+- [x] **2.8** Apply migration — `uv run alembic upgrade head`
+- [x] **2.9** Verify schema — `psql -h localhost -U postgres -d creditcard_agent -c "\d transactions"`
 
 ### Phase 3: CSV Ingestion + Voyage AI Embeddings (45 min)
 
-- [ ] **3.0a** Verify `VOYAGE_AI_API_KEY` is set in `.env` — get a free key at `https://dash.voyageai.com`
-- [ ] **3.0b** Install and smoke-test the Voyage AI SDK:
+- [x] **3.0a** Verify `VOYAGE_AI_API_KEY` is set in `.env` — get a free key at `https://dash.voyageai.com`
+- [x] **3.0b** Install and smoke-test the Voyage AI SDK:
   ```bash
   uv run python -c "
   import voyageai, os
@@ -106,8 +106,8 @@ Track every task here. Update status as you build. Use this with Claude Code by 
   # Expected output: OK — embedding dims: 1024
   "
   ```
-- [ ] **3.0c** Confirm output says `embedding dims: 1024` — if different, update `vector(1024)` in the migration before proceeding
-- [ ] **3.0d** Test asymmetric embedding — document vs query input_type should produce different vectors for the same text (this is expected and correct):
+- [x] **3.0c** Confirm output says `embedding dims: 1024` — if different, update `vector(1024)` in the migration before proceeding
+- [x] **3.0d** Test asymmetric embedding — document vs query input_type should produce different vectors for the same text (this is expected and correct):
   ```bash
   uv run python -c "
   import voyageai, os
@@ -118,19 +118,19 @@ Track every task here. Update status as you build. Use this with Claude Code by 
   "
   ```
 
-- [ ] **3.1** Create `src/ingestion/csv_parser.py`
+- [x] **3.1** Create `src/ingestion/csv_parser.py`
   - Validate CSV headers match required schema
   - Validate each row — return `{"row": N, "error": "..."}` for failures
   - Return list of `TransactionCreate` Pydantic models
-- [ ] **3.2** Create `src/ingestion/embedder.py`
+- [x] **3.2** Create `src/ingestion/embedder.py`
   - `embed_transaction(description: str) -> list[float]`
   - `embed_query(query: str) -> list[float]`
   - `batch_embed(descriptions: list[str]) -> list[list[float]]` (batches of 128)
-- [ ] **3.3** Create `src/ingestion/ingestor.py`
+- [x] **3.3** Create `src/ingestion/ingestor.py`
   - Accept validated rows + embeddings
   - Generate `upload_id` UUID for the batch
   - Bulk insert using `session.execute(insert(Transaction).values(...))`
-- [ ] **3.4** Create test fixture `tests/fixtures/sample_transactions.csv` (min 50 rows, include 3 subscriptions)
+- [x] **3.4** Create test fixture `tests/fixtures/sample_transactions.csv` (symlink → `card_transactions.csv`, 860 rows)
 - [ ] **3.5** Test ingestion — `uv run python -m src.ingestion.ingestor tests/fixtures/sample_transactions.csv`
 - [ ] **3.6** Verify embeddings stored — `SELECT id, description, array_length(embedding::text::text[], 1) FROM transactions LIMIT 5;`
 
