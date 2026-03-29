@@ -131,8 +131,8 @@ Track every task here. Update status as you build. Use this with Claude Code by 
   - Generate `upload_id` UUID for the batch
   - Bulk insert using `session.execute(insert(Transaction).values(...))`
 - [x] **3.4** Create test fixture `tests/fixtures/sample_transactions.csv` (symlink → `card_transactions.csv`, 860 rows)
-- [ ] **3.5** Test ingestion — `uv run python -m src.ingestion.ingestor tests/fixtures/sample_transactions.csv`
-- [ ] **3.6** Verify embeddings stored — `SELECT id, description, array_length(embedding::text::text[], 1) FROM transactions LIMIT 5;`
+- [x] **3.5** Test ingestion — `uv run python -m src.ingestion.ingestor tests/fixtures/sample_transactions.csv`
+- [x] **3.6** Verify embeddings stored — `SELECT id, description, vector_dims(embedding) FROM transactions LIMIT 5;`
 
 ### Phase 4: MCP Server — 4 Tools (45 min)
 
