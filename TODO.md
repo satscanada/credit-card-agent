@@ -1,0 +1,289 @@
+# TODO.md — Personal Credit Card Agent
+
+Track every task here. Update status as you build. Use this with Claude Code by saying: "Check TODO.md and implement the next pending task."
+
+**Status legend:** `[ ]` pending · `[~]` in progress · `[x]` done · `[!]` blocked
+
+---
+
+## DAY 1 — Foundation
+
+### Phase 1: Environment Setup (30 min)
+
+- [x] **1.1** Install `uv` — `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- [x] **1.2** Create project — `uv init credit-card-agent && cd credit-card-agent`
+- [x] **1.3** Add dependencies to `pyproject.toml`
+  ```toml
+  dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]",
+    "sqlalchemy[asyncio]>=2.0",
+    "alembic",
+    "asyncpg",
+    "psycopg2-binary",
+    "pydantic>=2.0",
+    "pydantic-settings",
+    "voyageai",
+    "litellm>=1.40",
+    "google-adk",
+    "python-multipart",
+    "pandas",
+    "python-dotenv",
+    "ruff",
+    "mypy",
+  ]
+  ```
+- [x] **1.4** Run `uv sync`
+- [x] **1.5** Create `docker-compose.yml` with PostgreSQL 16 + pgvector
+  ```yaml
+  services:
+    db:
+      image: pgvector/pgvector:pg16
+      environment:
+        POSTGRES_DB: creditcard_agent
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: password
+      ports:
+        - "6432:5432"
+      volumes:
+        - pgdata:/var/lib/postgresql/data
+  volumes:
+    pgdata:
+  ```
+- [x] **1.6** Start DB — `docker-compose up -d`
+- [x] **1.6a** Create `.env.example` in the project root with all required variables (commit this file — it documents what keys the project needs, but never contains real values):
+  ```env
+  # Database
+  DATABASE_URL=postgresql://postgres:password@localhost:6432/creditcard_agent
+  PGVECTOR_DIMENSION=1024
+
+  # Voyage AI — get free key at https://dash.voyageai.com
+  VOYAGE_AI_API_KEY=your_voyage_ai_key_here
+
+  # LiteLLM — single gateway for all model access (Gemini primary + Claude Haiku fallback)
+  # No individual provider keys needed — LiteLLM handles auth internally
+  LITELLM_API_KEY=your_litellm_api_key_here
+  LITELLM_API_BASE=https://your-litellm-proxy-url   # omit if using LiteLLM SDK directly (local dev)
+
+  # LiteLLM model config
+  LITELLM_MODEL=gemini/gemini-2.5-flash-preview-04-17
+  LITELLM_FALLBACK_MODEL=claude/claude-haiku-4-5
+
+  # MCP Server
+  MCP_SERVER_URL=http://localhost:8001
+
+  # App URLs
+  API_URL=http://localhost:8000
+  FRONTEND_URL=http://localhost:3000
+  ```
+- [x] **1.6b** Add `.env` to `.gitignore` (never commit real keys) — confirm `.env.example` is NOT in `.gitignore`
+- [x] **1.7** Copy `.env.example` to `.env` and fill in your real API keys
+- [x] **1.8** Create `src/core/config.py` with `pydantic-settings` `Settings` class
+- [x] **1.9** Verify DB connection — `uv run python -c "from src.core.database import engine; print('OK')"`
+
+### Phase 2: Database Schema + pgvector (30 min)
+
+- [x] **2.1** Create `src/core/database.py` — async SQLAlchemy engine
+- [ ] **2.2** Create `src/core/models.py` — `Transaction` ORM model with `vector(1024)` column
+- [ ] **2.3** Initialise Alembic — `uv run alembic init alembic`
+- [ ] **2.4** Configure `alembic/env.py` to use async engine and import models
+- [ ] **2.5** Generate initial migration — `uv run alembic revision --autogenerate -m "initial_schema"`
+- [ ] **2.6** Add `CREATE EXTENSION IF NOT EXISTS vector;` at top of migration `upgrade()` function
+- [ ] **2.7** Add IVFFlat index on `embedding` column in migration
+- [ ] **2.8** Apply migration — `uv run alembic upgrade head`
+- [ ] **2.9** Verify schema — `psql -h localhost -U postgres -d creditcard_agent -c "\d transactions"`
+
+### Phase 3: CSV Ingestion + Voyage AI Embeddings (45 min)
+
+- [ ] **3.0a** Verify `VOYAGE_AI_API_KEY` is set in `.env` — get a free key at `https://dash.voyageai.com`
+- [ ] **3.0b** Install and smoke-test the Voyage AI SDK:
+  ```bash
+  uv run python -c "
+  import voyageai, os
+  client = voyageai.Client(api_key=os.getenv('VOYAGE_AI_API_KEY'))
+  result = client.embed(['test transaction'], model='voyage-4', input_type='document')
+  print(f'OK — embedding dims: {len(result.embeddings[0])}')
+  # Expected output: OK — embedding dims: 1024
+  "
+  ```
+- [ ] **3.0c** Confirm output says `embedding dims: 1024` — if different, update `vector(1024)` in the migration before proceeding
+- [ ] **3.0d** Test asymmetric embedding — document vs query input_type should produce different vectors for the same text (this is expected and correct):
+  ```bash
+  uv run python -c "
+  import voyageai, os
+  client = voyageai.Client(api_key=os.getenv('VOYAGE_AI_API_KEY'))
+  doc = client.embed(['Netflix subscription'], model='voyage-4', input_type='document').embeddings[0]
+  qry = client.embed(['Netflix subscription'], model='voyage-4', input_type='query').embeddings[0]
+  print(f'Vectors differ (expected True): {doc[:3] != qry[:3]}')
+  "
+  ```
+
+- [ ] **3.1** Create `src/ingestion/csv_parser.py`
+  - Validate CSV headers match required schema
+  - Validate each row — return `{"row": N, "error": "..."}` for failures
+  - Return list of `TransactionCreate` Pydantic models
+- [ ] **3.2** Create `src/ingestion/embedder.py`
+  - `embed_transaction(description: str) -> list[float]`
+  - `embed_query(query: str) -> list[float]`
+  - `batch_embed(descriptions: list[str]) -> list[list[float]]` (batches of 128)
+- [ ] **3.3** Create `src/ingestion/ingestor.py`
+  - Accept validated rows + embeddings
+  - Generate `upload_id` UUID for the batch
+  - Bulk insert using `session.execute(insert(Transaction).values(...))`
+- [ ] **3.4** Create test fixture `tests/fixtures/sample_transactions.csv` (min 50 rows, include 3 subscriptions)
+- [ ] **3.5** Test ingestion — `uv run python -m src.ingestion.ingestor tests/fixtures/sample_transactions.csv`
+- [ ] **3.6** Verify embeddings stored — `SELECT id, description, array_length(embedding::text::text[], 1) FROM transactions LIMIT 5;`
+
+### Phase 4: MCP Server — 4 Tools (45 min)
+
+- [ ] **4.1** Create `src/mcp_server/schemas.py` — Pydantic models for all tool inputs/outputs
+- [ ] **4.2** Create `src/mcp_server/tools.py` — implement all 4 tool functions
+  - `query_transactions(filters: QueryFilters) -> list[TransactionOut]`
+  - `get_statistics(period: str, bank_name: str | None) -> StatsOut`
+  - `search_similar(query_text: str, limit: int = 10) -> list[SimilarTransaction]`
+  - `detect_subscriptions(confidence_threshold: float = 0.7) -> list[Subscription]`
+- [ ] **4.3** Create `src/mcp_server/main.py` — FastAPI app on port 8001
+  - Register each tool as a POST endpoint at `/tools/{tool_name}`
+  - Add `/tools` GET endpoint that lists all available tools with schemas
+  - Add `/health` endpoint
+- [ ] **4.4** Implement `detect_subscriptions` heuristic:
+  - Group by `lower(description)`
+  - Count occurrences per group
+  - Calculate median interval between dates
+  - Flag as subscription if interval 25–35 days and amount variance < 5%
+- [ ] **4.5** Start MCP server — `uv run uvicorn src.mcp_server.main:app --port 8001 --reload`
+- [ ] **4.6** Test all tools via curl or HTTPie
+  - `curl http://localhost:8001/tools`
+  - `curl -X POST http://localhost:8001/tools/get_statistics -d '{"period": "month"}'`
+
+### Phase 5: LiteLLM Configuration (30 min)
+
+- [ ] **5.1** Create `src/core/litellm_config.py`
+  - Configure primary model: `gemini/gemini-2.5-flash-preview-04-17`
+  - Configure fallback model: `claude/claude-haiku-4-5`
+  - Add retry logic (3 attempts, exponential backoff)
+- [ ] **5.2** Create `src/core/mcp_client.py` — thin wrapper to call MCP server tools via HTTP
+- [ ] **5.3** Test LiteLLM call — `uv run python -c "import litellm; r = litellm.completion(model='gemini/gemini-2.5-flash-preview-04-17', messages=[{'role':'user','content':'hello'}]); print(r.choices[0].message.content)"`
+- [ ] **5.4** Test fallback model — rerun same call with `model='claude/claude-haiku-4-5'` to confirm both models are reachable
+
+---
+
+## DAY 2 — Agents + UI
+
+### Phase 6: Google ADK — Analysis Agent (45 min)
+
+- [ ] **6.1** Read Google ADK quickstart — `https://google.github.io/adk-docs/`
+- [ ] **6.2** Create `src/agents/base_agent.py` — shared ADK agent setup, MCP tool adapter
+- [ ] **6.3** Create `src/agents/analysis_agent.py`
+  - System prompt: spending analysis role, currency in CAD, 8 categories
+  - Tools: `query_transactions`, `get_statistics`, `search_similar` (via MCP client)
+  - Export: `async def run_analysis(query: str) -> str`
+- [ ] **6.4** Test analysis agent:
+  ```python
+  result = await run_analysis("What are my top 3 spending categories this month?")
+  print(result)
+  ```
+- [ ] **6.5** Test analysis agent:
+  ```python
+  result = await run_analysis("Show me all my dining expenses over $50")
+  print(result)
+  ```
+
+### Phase 7: Google ADK — Subscription Agent (45 min)
+
+- [ ] **7.1** Create `src/agents/subscription_agent.py`
+  - System prompt: subscription detection role, 35-day window, 5% variance rule
+  - Tools: `query_transactions`, `detect_subscriptions` (via MCP client)
+  - Export: `async def run_subscription_analysis(query: str) -> str`
+- [ ] **7.2** Test subscription agent:
+  ```python
+  result = await run_subscription_analysis("What subscriptions am I paying for?")
+  print(result)
+  ```
+- [ ] **7.3** Create `src/agents/orchestrator.py`
+  - Intent classifier: keyword-based (subscription/recurring/membership → Subscription Agent)
+  - Route to appropriate agent
+  - Export: `async def run(query: str) -> str`
+- [ ] **7.4** Test orchestrator routes subscription query to Subscription Agent
+- [ ] **7.5** Test orchestrator routes spending query to Analysis Agent
+
+### Phase 8: FastAPI REST Layer (30 min)
+
+- [ ] **8.1** Create `src/api/schemas.py` — request/response Pydantic models
+- [ ] **8.2** Create `src/api/routers/upload.py`
+  - `POST /api/upload` — accept `multipart/form-data` CSV
+  - Validate, embed, ingest, return `{upload_id, row_count, errors}`
+- [ ] **8.3** Create `src/api/routers/transactions.py`
+  - `GET /api/transactions` — list with pagination + filters
+  - `GET /api/transactions/{id}` — single transaction
+- [ ] **8.4** Create `src/api/routers/chat.py`
+  - `POST /api/chat` — `{message: str}` → `{response: str, agent: str}`
+  - Calls orchestrator
+- [ ] **8.5** Create `src/api/routers/stats.py`
+  - `GET /api/stats/summary` — calls `get_statistics` MCP tool
+  - `GET /api/stats/subscriptions` — calls `detect_subscriptions` MCP tool
+- [ ] **8.6** Create `src/api/main.py` — mount all routers, add CORS for localhost:3000
+- [ ] **8.7** Start API — `uv run uvicorn src.api.main:app --port 8000 --reload`
+- [ ] **8.8** Test all endpoints with HTTPie or Postman
+
+### Phase 9: Next.js Frontend (45 min)
+
+- [ ] **9.1** Scaffold frontend — `npx create-next-app@latest frontend --typescript --tailwind --app`
+- [ ] **9.2** Add shadcn/ui — `npx shadcn-ui@latest init`
+- [ ] **9.3** Create `src/lib/api.ts` — typed API client for all backend endpoints
+- [ ] **9.4** Create `src/types/index.ts` — TypeScript interfaces for Transaction, Stats, ChatMessage
+- [ ] **9.5** Build `UploadDropzone` component
+  - Drag-and-drop or click to upload CSV
+  - Show validation errors per row
+  - Show success: row count + upload ID
+- [ ] **9.6** Build `TransactionTable` component
+  - Columns: Date, Bank, Card Type, Amount (colour coded +/-), Description, Category
+  - Sortable by date and amount
+  - Pagination (20 rows per page)
+  - Filter by bank and date range
+- [ ] **9.7** Build `StatsDashboard` component
+  - Total spend card
+  - Category breakdown (bar chart using native SVG or recharts)
+  - Subscription summary card
+- [ ] **9.8** Build `ChatWindow` component
+  - Message input + send button
+  - Conversation history display
+  - Show which agent responded (badge)
+  - Loading skeleton while waiting
+- [ ] **9.9** Wire up pages in `app/` directory
+  - `/` → Dashboard with stats
+  - `/upload` → UploadDropzone
+  - `/transactions` → TransactionTable
+  - `/chat` → ChatWindow
+- [ ] **9.10** Add navigation sidebar
+
+### Phase 10: Integration Testing (15 min)
+
+- [ ] **10.1** Upload `tests/fixtures/sample_transactions.csv` via UI
+- [ ] **10.2** Verify all 50+ rows appear in transaction viewer
+- [ ] **10.3** Chat: "What is my biggest expense category?" — verify Analysis Agent responds
+- [ ] **10.4** Chat: "What subscriptions am I paying?" — verify Subscription Agent detects Netflix, Spotify, Gym
+- [ ] **10.5** Chat: "Show me all grocery purchases over $30"
+- [ ] **10.6** Stats dashboard shows correct totals
+- [ ] **10.7** Swap `LITELLM_MODEL` to `claude/claude-haiku-4-5` in `.env`, restart API, rerun chat tests — verify same results with fallback model
+
+---
+
+## Stretch Goals (Post Day 2)
+
+- [ ] **S1** Add `categorize_transaction` MCP tool that uses LLM to infer category on ingest
+- [ ] **S2** Export filtered transactions as CSV from the UI
+- [ ] **S3** Add date range picker to stats dashboard
+- [ ] **S4** Implement a third agent: **Budget Agent** that compares spending vs user-defined budgets
+- [ ] **S5** Add Anthropic prompt caching to Analysis Agent (cache the system prompt)
+- [ ] **S6** Write the GitBook article documenting what you built
+
+---
+
+## Notes
+
+_Add your own notes here as you build:_
+
+-
+-
+-
