@@ -336,8 +336,9 @@ litellm.completion(model="claude/claude-haiku-4-5", messages=[...])
 The model string format is `provider/model-name`. LiteLLM handles all API differences — request format, auth headers, response parsing.
 
 **This project uses:**
-- Primary: `gemini/gemini-2.5-flash-preview-04-17` — fast, capable, free tier on AI Studio
-- Fallback: `claude/claude-haiku-4-5` — activates automatically if Gemini returns an error
+- Primary: `gemini-3-flash-preview` — fast, capable (model name as registered in your LiteLLM proxy)
+- Fallback: `claude-haiku-4-5` — activates automatically if Gemini returns an error
+- Both are proxy-side names. The `_proxy_model()` helper in `litellm_config.py` prepends `openai/` at call time to force OpenAI-compatible routing through the proxy.
 
 LiteLLM's built-in fallback pattern:
 ```python
@@ -694,6 +695,57 @@ export function ChatWindow() {
 
 ---
 
+## Phase 11: Agent Orchestration Trace UI (45 min)
+
+### Concept: Why Make the Agent Pipeline Visible?
+
+When your chat interface says "Your top category is Food & Dining at $450", you have no idea:
+- Did the orchestrator call the Analysis Agent or the Subscription Agent?
+- Did it call `get_statistics` or `search_similar` (or both)?
+- What did the tool actually return before the LLM summarised it?
+- Which step took 4 of the 5 seconds?
+
+Without visibility, debugging is guesswork and learning is superficial. The trace UI solves this: every chat response exposes a collapsible timeline showing each hop in the pipeline.
+
+This mirrors how production observability tools work — OpenTelemetry spans, LangSmith traces, and similar systems all record each step in an agent's execution. You are building a lightweight version of that concept.
+
+### Concept: Structured Trace Emission
+
+The key design choice: emit the trace from inside the orchestrator and agents, not as a post-hoc log. Each step is appended as it executes:
+
+```
+Step 0  orchestrator    "Routing query"           → "analysis"       2ms
+Step 1  tool_call       "get_statistics"          input: {period: month}   45ms
+Step 2  tool_result     "get_statistics result"   output: {total: 2340.50}
+Step 3  llm_call        "Synthesising response"                      3200ms
+Step 4  llm_response    "Response ready"          output: "Your top..."
+─────────────────────────────────────────────────────────────────────
+                                                  Total: 3247ms
+```
+
+The `AgentTrace` Pydantic model captures this list. The REST API returns it alongside the response. The frontend renders it.
+
+### Concept: The AgentTracePanel Component
+
+The UI component follows two design principles:
+1. **Non-intrusive by default** — collapsed, shows only agent badge + total time. Most queries you will not need to inspect.
+2. **Fully detailed when expanded** — each step has its label, duration, and expandable raw JSON. Nothing is hidden.
+
+```
+┌─ [Analysis Agent]  3.2s  ▾ Show trace ──────────────────────────┐
+│  Routing: "Query contains spending/category keywords"            │
+│  ✓ orchestrator       Routing query                    2ms       │
+│  ⚙ tool_call          get_statistics    {period:month} 45ms      │
+│  📄 tool_result        get_statistics result         ▸ expand    │
+│  🤖 llm_call           Synthesising response           3,200ms   │
+│  ✓ llm_response        Response ready               ▸ expand    │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+The global "Show traces" toggle (localStorage) lets you turn all trace panels on or off without changing agent behaviour. The data is always fetched — only the UI rendering is toggled.
+
+---
+
 ## Debugging Guide
 
 ### Problem: pgvector similarity search returns wrong results
@@ -704,9 +756,17 @@ export function ChatWindow() {
 **Cause:** Using `input_type="document"` for queries (or vice versa)
 **Fix:** Always use `input_type="query"` for search queries, `input_type="document"` for stored data
 
-### Problem: LiteLLM "model not found" error
-**Cause:** Missing provider prefix in model string
-**Fix:** Use `gemini/gemini-2.5-flash-preview-04-17` not `gemini-2.5-flash-preview-04-17`. Same applies to the fallback — `claude/claude-haiku-4-5` not `claude-haiku-4-5`
+### Problem: LiteLLM routes to Vertex AI even though you set `LITELLM_API_BASE`
+**Cause:** LiteLLM SDK recognises `gemini-*` and `claude-*` model strings and hard-routes them to their native providers (Vertex AI / Anthropic) regardless of `api_base`. The proxy URL is silently ignored.
+**Fix:** Prefix the model name with `openai/` before passing to `acompletion()`. This switches routing to OpenAI-compatible mode, which respects `api_base` and hits your proxy. The proxy then handles the actual provider routing.
+```python
+# Wrong — SDK ignores api_base and goes to Vertex AI directly
+await litellm.acompletion(model="gemini-3-flash-preview", ...)
+
+# Correct — routes through proxy at LITELLM_API_BASE
+await litellm.acompletion(model="openai/gemini-3-flash-preview", api_base=proxy_url, ...)
+```
+The `_proxy_model()` helper in `src/core/litellm_config.py` does this automatically.
 
 ### Problem: LiteLLM returns 401 / "authentication failed"
 **Cause:** `LITELLM_API_KEY` is missing or incorrect in `.env`
@@ -770,6 +830,12 @@ By completing this project, you have hands-on experience with:
 - REST API as the frontend/backend boundary
 - Batch processing for API rate limit compliance
 - Reject-all-or-nothing CSV validation
+
+**Observability**
+- Structured trace emission from orchestrator and agents
+- `AgentTrace` as a first-class data model (not a log afterthought)
+- Why visibility into tool inputs/outputs is essential for debugging agents
+- The `openai/` prefix pattern for forcing LiteLLM proxy routing
 
 ---
 

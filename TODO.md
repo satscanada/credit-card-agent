@@ -158,13 +158,13 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 
 ### Phase 5: LiteLLM Configuration (30 min)
 
-- [ ] **5.1** Create `src/core/litellm_config.py`
+- [x] **5.1** Create `src/core/litellm_config.py`
   - Configure primary model: `gemini-3-flash-preview` via proxy `http://127.0.0.1:4000/v1`
   - Configure fallback model: `claude-haiku-4-5`
   - Add retry logic (3 attempts, exponential backoff)
-- [ ] **5.2** Create `src/core/mcp_client.py` — thin wrapper to call MCP server tools via HTTP
-- [ ] **5.3** Test LiteLLM call — `uv run python -c "import litellm; r = litellm.completion(model='gemini-3-flash-preview', messages=[{'role':'user','content':'hello'}]); print(r.choices[0].message.content)"`
-- [ ] **5.4** Test fallback model — rerun same call with `model='claude-haiku-4-5'` to confirm both models are reachable
+- [x] **5.2** Create `src/core/mcp_client.py` — thin wrapper to call MCP server tools via HTTP
+- [x] **5.3** Test LiteLLM call — `uv run python -c "import asyncio; from src.core.litellm_config import complete; print(asyncio.run(complete([{'role':'user','content':'hello'}])))"`
+- [x] **5.4** Test fallback model — `uv run python -c "import asyncio, litellm; from src.core.litellm_config import _proxy_model, _proxy_kwargs; r = asyncio.run(litellm.acompletion(model=_proxy_model('claude-haiku-4-5'), messages=[{'role':'user','content':'hello'}], **_proxy_kwargs())); print(r.choices[0].message.content)"`
 
 ---
 
@@ -266,6 +266,68 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 - [ ] **10.5** Chat: "Show me all grocery purchases over $30"
 - [ ] **10.6** Stats dashboard shows correct totals
 - [ ] **10.7** Swap `LITELLM_MODEL` to `claude/claude-haiku-4-5` in `.env`, restart API, rerun chat tests — verify same results with fallback model
+
+### Phase 11: Agent Orchestration Trace UI (45 min)
+
+Goal: make the agent pipeline visible — every chat response should show exactly what happened under the hood: which agent was chosen, which tools it called, what they returned, and how long each step took.
+
+#### 11a — Backend: Structured Trace Emission
+
+- [ ] **11.1** Add `TraceStep` and `AgentTrace` Pydantic models to `src/api/schemas.py`
+  ```python
+  class TraceStep(BaseModel):
+      step: int
+      type: Literal["orchestrator", "tool_call", "tool_result", "llm_call", "llm_response"]
+      label: str               # human-readable: "Routing query", "Calling search_similar", …
+      input: dict | str | None = None
+      output: dict | str | None = None
+      duration_ms: int | None = None
+
+  class AgentTrace(BaseModel):
+      agent_selected: str      # "analysis" | "subscription"
+      routing_reason: str      # why the orchestrator chose this agent
+      steps: list[TraceStep]
+      total_duration_ms: int
+  ```
+- [ ] **11.2** Instrument `src/agents/orchestrator.py` to build and return an `AgentTrace` alongside the response string
+  - Record step 0: orchestrator intent classification (input = user query, output = agent name + reason)
+  - Each MCP tool call records: step N input (the args sent), step N+1 output (the JSON returned), duration
+  - Final step: LLM synthesis (input = condensed prompt, output = first 200 chars of response, duration)
+- [ ] **11.3** Instrument `src/agents/analysis_agent.py` and `src/agents/subscription_agent.py` to accept a `trace: AgentTrace` parameter and append tool-call steps as they execute
+- [ ] **11.4** Update `POST /api/chat` response schema to include `trace: AgentTrace`
+  ```json
+  {
+    "response": "Your top category is...",
+    "agent": "analysis",
+    "trace": {
+      "agent_selected": "analysis",
+      "routing_reason": "Query contains spending/category keywords",
+      "steps": [
+        {"step": 0, "type": "orchestrator", "label": "Routing query", "output": "analysis", "duration_ms": 2},
+        {"step": 1, "type": "tool_call", "label": "get_statistics", "input": {"period": "month"}, "duration_ms": 45},
+        {"step": 2, "type": "tool_result", "label": "get_statistics result", "output": {"total_spend": 2340.50, ...}},
+        {"step": 3, "type": "llm_call", "label": "Synthesizing response", "duration_ms": 3200},
+        {"step": 4, "type": "llm_response", "label": "Response ready", "output": "Your top category is..."}
+      ],
+      "total_duration_ms": 3247
+    }
+  }
+  ```
+
+#### 11b — Frontend: Trace Viewer Component
+
+- [ ] **11.5** Add `AgentTrace` TypeScript types to `src/types/index.ts`
+- [ ] **11.6** Build `AgentTracePanel` component (`src/components/AgentTracePanel.tsx`)
+  - Collapsible panel that appears below every chat response
+  - Header row: agent badge (color-coded: blue = Analysis, purple = Subscription) + total duration chip
+  - Routing decision row: shows the orchestrator's reason in plain English
+  - Timeline of steps — each step is a row with:
+    - Icon: wrench (tool_call), database (tool_result), cpu (llm_call), check (llm_response)
+    - Label + duration badge (e.g. `45 ms`)
+    - Expandable section showing raw input/output JSON (use `<pre>` with syntax highlight)
+  - Collapsed by default; click "Show trace" to expand
+- [ ] **11.7** Wire `AgentTracePanel` into `ChatWindow` — render it after each assistant message bubble
+- [ ] **11.8** Add a global "Show traces" toggle in the chat header (localStorage persisted) — when off, trace panels are hidden but data is still fetched
 
 ---
 

@@ -9,7 +9,7 @@ This file provides complete context for Claude Code (or any AI coding assistant)
 | File | Purpose | When to use |
 |---|---|---|
 | `CLAUDE.md` | This file — full project context and rules | Claude Code reads this automatically |
-| `TODO.md` | Task list — 46 numbered tasks across 10 phases | Check before every coding session; update status as tasks complete |
+| `TODO.md` | Task list — numbered tasks across 11 phases | Check before every coding session; update status as tasks complete |
 | `DEVELOPMENT_PLAN.md` | Architecture, stack decisions, directory structure | Reference when creating new files or making design decisions |
 | `GUIDE.md` | Learning guide — concepts explained per phase | Read before each phase to understand the "why" |
 
@@ -43,6 +43,7 @@ A **personal learning project** to master agent architecture, MCP server develop
    - **Subscription Agent**: detects recurring charges (subscriptions, memberships)
 5. Routes all LLM calls through LiteLLM for model-agnostic operation
 6. Serves a Next.js UI: CSV upload, transaction viewer, chat interface, stats dashboard
+7. **Phase 11 — Agent Trace UI**: every chat response shows a visual timeline of the orchestration — which agent was chosen, which tools it called (with inputs/outputs), and how long each step took
 
 ---
 
@@ -113,7 +114,7 @@ CREATE INDEX ON transactions (upload_id);
 
 ## MCP Server (src/mcp_server/)
 
-Port: `8001`. All tools return JSON. Use FastAPI with `mcp` library conventions.
+Port: `7101`. All tools return JSON. Use FastAPI with `mcp` library conventions.
 
 ### Tool 1: `query_transactions`
 ```python
@@ -146,13 +147,13 @@ Port: `8001`. All tools return JSON. Use FastAPI with `mcp` library conventions.
 ## Agents (src/agents/)
 
 ### Analysis Agent
-- **Model**: `gemini/gemini-2.5-flash-preview-04-17` via LiteLLM
+- **Model**: `gemini-3-flash-preview` via LiteLLM proxy (proxy routes to actual provider)
 - **Tools available**: `query_transactions`, `get_statistics`, `search_similar`
 - **Goal**: Answer questions about spending patterns, trends, anomalies
 - **System prompt key points**: Always cite the specific transactions that support conclusions. Format currency as CAD. Group spending into these categories: Food & Dining, Transportation, Entertainment, Subscriptions, Shopping, Utilities, Healthcare, Other.
 
 ### Subscription Agent
-- **Model**: `gemini/gemini-2.5-flash-preview-04-17` via LiteLLM
+- **Model**: `gemini-3-flash-preview` via LiteLLM proxy
 - **Tools available**: `query_transactions`, `detect_subscriptions`
 - **Goal**: Identify all recurring charges, estimate monthly subscription cost, flag potential unwanted subscriptions
 - **System prompt key points**: A subscription is any charge that repeats at ≤35-day intervals with amount variance < 5%. Always list the next expected charge date.
@@ -168,22 +169,22 @@ Port: `8001`. All tools return JSON. Use FastAPI with `mcp` library conventions.
 ## LiteLLM Configuration
 
 ```python
-# src/core/litellm_config.py
-import litellm
-from src.core.config import settings
-
-litellm.set_verbose = False
-
-# LiteLLM is the single gateway — no GOOGLE_API_KEY or ANTHROPIC_API_KEY needed in this project.
-# Provider auth is managed by LiteLLM internally via LITELLM_API_KEY.
-litellm.api_key = settings.litellm_api_key
-if settings.litellm_api_base:
-    litellm.api_base = settings.litellm_api_base
-
-LITELLM_MODEL = settings.litellm_model                   # gemini/gemini-2.5-flash-preview-04-17
-LITELLM_FALLBACK_MODEL = settings.litellm_fallback_model # claude/claude-haiku-4-5
-
-# Always pass model as string — never hardcode provider prefixes inside agents
+# src/core/litellm_config.py — see actual file for full implementation
+#
+# Key pattern: LITELLM_MODEL = "gemini-3-flash-preview", LITELLM_FALLBACK_MODEL = "claude-haiku-4-5"
+# All calls go through LiteLLM proxy at http://127.0.0.1:4000
+#
+# CRITICAL — _proxy_model() prefix trick:
+#   LiteLLM SDK recognises "gemini-*" and "claude-*" model names and hard-routes them to
+#   Vertex AI / Anthropic native auth, IGNORING api_base. Prefix with "openai/" to force
+#   OpenAI-compatible routing through the proxy instead.
+#
+#   def _proxy_model(model: str) -> str:
+#       if settings.litellm_api_base and not model.startswith("openai/"):
+#           return f"openai/{model}"   # "openai/gemini-3-flash-preview" hits the proxy
+#       return model
+#
+# Always use _proxy_model() when calling litellm.acompletion() — never pass the raw model string.
 ```
 
 ---
@@ -252,13 +253,13 @@ uv sync
 uv run alembic upgrade head
 
 # Start MCP server
-uv run uvicorn src.mcp_server.main:app --port 8001 --reload
+uv run uvicorn src.mcp_server.main:app --port 7101 --reload
 
 # Start API server
-uv run uvicorn src.api.main:app --port 8000 --reload
+uv run uvicorn src.api.main:app --port 7102 --reload
 
 # Start frontend
-cd frontend && npm run dev
+cd frontend && npm run dev  # runs on port 7103
 ```
 
 ---
@@ -267,11 +268,12 @@ cd frontend && npm run dev
 
 1. **pgvector index**: Create AFTER bulk insert, not before — building the IVFFlat index on an empty table is useless
 2. **Voyage AI rate limits**: Max 300 RPM on free tier — always batch embed, never embed one-by-one in a loop
-3. **LiteLLM model string**: Must include provider prefix — `gemini/gemini-2.5-flash-preview-04-17` not just `gemini-2.5-flash-preview-04-17`
+3. **LiteLLM proxy routing**: Model strings like `gemini-*` get hard-routed to Vertex AI by the SDK regardless of `api_base`. Always use `_proxy_model()` which prefixes with `openai/` to force proxy routing. See `src/core/litellm_config.py`.
 4. **Google ADK async**: ADK's `Runner` is async — never call it with `asyncio.run()` inside an already-running event loop (use `await` instead)
 5. **CSV date parsing**: Use `datetime.strptime(date_str, "%Y-%m-%d")` — pandas auto-parsing can silently reformat dates
 6. **pgvector cosine search**: Use `<=>` operator for cosine distance, `<->` for L2 — always use `<=>` with Voyage embeddings
 7. **Negative amounts**: Payments show as negative — always filter `amount > 0` for spending analysis unless specifically asked
+8. **LLM call latency**: 5+ second response time is normal for LLM inference through the proxy. Streaming (Phase 8) mitigates perceived latency in the chat UI.
 
 ---
 

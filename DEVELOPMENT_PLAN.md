@@ -100,18 +100,19 @@ Scotiabank,Amex,2024-01-18,89.00,Gas Station
 | 1 | Environment Setup | 30 min | `.env`, docker-compose, DB running |
 | 2 | Database Schema + pgvector | 30 min | Alembic migration applied |
 | 3 | CSV Ingestion + Voyage AI Embeddings | 45 min | Transactions in DB with vectors |
-| 4 | MCP Server (4 tools) | 45 min | MCP server running on :8001 |
+| 4 | MCP Server (4 tools) | 45 min | MCP server running on :7101 |
 | 5 | LiteLLM Configuration | 30 min | Models callable via unified API |
 
-### Day 2 — Agents + UI (3 hours)
+### Day 2 — Agents + UI (3+ hours)
 
 | # | Phase | Duration | Output |
 |---|---|---|---|
 | 6 | Google ADK — Analysis Agent | 45 min | Spending pattern reports |
 | 7 | Google ADK — Subscription Agent | 45 min | Recurring charge detection |
-| 8 | FastAPI REST Layer | 30 min | /upload /chat /stats endpoints |
-| 9 | Next.js Frontend | 45 min | CSV upload + viewer + chat UI |
+| 8 | FastAPI REST Layer | 30 min | /upload /chat /stats endpoints on :7102 |
+| 9 | Next.js Frontend | 45 min | CSV upload + viewer + chat UI on :7103 |
 | 10 | Integration Testing + Demo | 15 min | End-to-end working system |
+| 11 | Agent Trace UI | 45 min | Visual orchestration timeline in chat |
 
 ---
 
@@ -149,7 +150,8 @@ credit-card-agent/
 │   │   └── schemas.py            # Tool input/output schemas
 │   │
 │   ├── agents/
-│   │   ├── orchestrator.py       # Google ADK setup
+│   │   ├── base_agent.py         # Shared ADK setup + MCP tool adapter
+│   │   ├── orchestrator.py       # Intent routing + AgentTrace emission
 │   │   ├── analysis_agent.py     # Spending pattern agent
 │   │   └── subscription_agent.py # Subscription detection agent
 │   │
@@ -176,7 +178,8 @@ credit-card-agent/
             ├── TransactionTable.tsx
             ├── UploadDropzone.tsx
             ├── ChatWindow.tsx
-            └── StatsDashboard.tsx
+            ├── StatsDashboard.tsx
+            └── AgentTracePanel.tsx   # Phase 11 — orchestration trace viewer
 ```
 
 ---
@@ -185,25 +188,25 @@ credit-card-agent/
 
 ```env
 # Database
-DATABASE_URL=postgresql://postgres:password@localhost:5432/creditcard_agent
+DATABASE_URL=postgresql://postgres:password@localhost:6432/creditcard_agent
 PGVECTOR_DIMENSION=1024
 
 # Voyage AI — embeddings only
 VOYAGE_AI_API_KEY=your_voyage_ai_key
+VOYAGE_MODEL=voyage-4
 
-# LiteLLM — single gateway for all model access
-# No individual provider keys needed here; LiteLLM handles auth internally
+# LiteLLM — all model calls route through proxy at :4000
 LITELLM_API_KEY=your_litellm_api_key
-LITELLM_API_BASE=https://your-litellm-proxy-url   # omit if using LiteLLM SDK directly
-LITELLM_MODEL=gemini/gemini-2.5-flash-preview-04-17
-LITELLM_FALLBACK_MODEL=claude/claude-haiku-4-5
+LITELLM_API_BASE=http://127.0.0.1:4000
+LITELLM_MODEL=gemini-3-flash-preview        # proxy-side model name (no provider prefix)
+LITELLM_FALLBACK_MODEL=claude-haiku-4-5     # proxy-side fallback model name
 
 # MCP Server
-MCP_SERVER_URL=http://localhost:8001
+MCP_SERVER_URL=http://localhost:7101
 
 # App
-FRONTEND_URL=http://localhost:3000
-API_URL=http://localhost:8000
+API_URL=http://localhost:7102
+FRONTEND_URL=http://localhost:7103
 ```
 
 ---
@@ -226,10 +229,11 @@ Separation of concerns mirrors real-world multi-agent systems. The Analysis Agen
 
 ## Success Criteria
 
-- [ ] CSV with 50+ rows ingests in < 10 seconds including embedding generation
-- [ ] Semantic search returns relevant transactions for natural language queries
+- [x] CSV with 50+ rows ingests in < 10 seconds including embedding generation (859 rows tested)
+- [x] Semantic search returns relevant transactions for natural language queries
 - [ ] Analysis Agent correctly identifies top 5 spending categories
 - [ ] Subscription Agent detects at least 3 recurring charges in test data
-- [ ] Chat interface returns responses in < 5 seconds
-- [ ] All MCP tools have typed inputs and outputs
-- [ ] LiteLLM model swap (Gemini Flash ↔ Claude Haiku) works with zero agent code changes
+- [ ] Chat interface returns responses in < 5 seconds (note: LLM inference is 5+ s; streaming mitigates this)
+- [x] All MCP tools have typed inputs and outputs
+- [x] LiteLLM model swap (Gemini Flash ↔ Claude Haiku) works with zero agent code changes
+- [ ] Agent trace panel shows orchestration steps for every chat response (Phase 11)

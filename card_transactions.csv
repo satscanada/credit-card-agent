@@ -1,0 +1,116 @@
+bank_name,card_type,date,amount,description
+RBC,Visa,2024-01-02,49.00,GoodLife Fitness
+RBC,Visa,2024-01-05,12.47,Tim Hortons
+TD,Mastercard,2024-01-07,67.34,Amazon.ca
+RBC,Visa,2024-01-08,54.20,Shell Gas Station
+CIBC,Amex,2024-01-10,38.90,Uber Eats
+RBC,Visa,2024-01-12,89.99,Rogers Wireless
+BMO,Discover,2024-01-13,23.45,McDonald's
+RBC,Visa,2024-01-15,15.99,Netflix
+TD,Mastercard,2024-01-16,145.00,Canadian Tire
+CIBC,Amex,2024-01-17,8.75,Starbucks
+RBC,Visa,2024-01-18,62.10,Uber
+BMO,Discover,2024-01-19,210.50,Costco
+RBC,Visa,2024-01-20,9.99,Spotify
+TD,Mastercard,2024-01-22,44.80,Shoppers Drug Mart
+CIBC,Amex,2024-01-23,78.34,Swiss Chalet
+RBC,Visa,2024-01-24,55.00,Petro-Canada
+BMO,Discover,2024-01-25,29.99,Amazon Prime
+TD,Mastercard,2024-01-26,18.50,A&W
+RBC,Visa,2024-01-27,125.00,Dental Clinic
+CIBC,Amex,2024-01-28,36.75,IMPARK 00045
+TD,Mastercard,2024-01-29,-1500.00,TD Monthly Payment
+RBC,Visa,2024-01-30,47.60,Walmart
+BMO,Discover,2024-02-01,49.00,GoodLife Fitness
+RBC,Visa,2024-02-03,13.25,Tim Hortons
+TD,Mastercard,2024-02-05,94.50,Best Buy
+CIBC,Amex,2024-02-06,42.30,DoorDash
+RBC,Visa,2024-02-07,88.00,Esso Gas Station
+BMO,Discover,2024-02-08,22.10,Subway
+RBC,Visa,2024-02-09,199.00,Air Canada
+TD,Mastercard,2024-02-11,32.40,Moxies Restaurant
+CIBC,Amex,2024-02-12,67.89,Home Depot
+RBC,Visa,2024-02-14,15.99,Netflix
+BMO,Discover,2024-02-15,8.50,Starbucks
+TD,Mastercard,2024-02-16,55.75,Uber
+RBC,Visa,2024-02-18,310.00,WestJet
+CIBC,Amex,2024-02-19,41.20,Chipotle
+RBC,Visa,2024-02-21,9.99,Spotify
+BMO,Discover,2024-02-22,73.45,Rexall Pharmacy
+TD,Mastercard,2024-02-23,28.90,IMPARK 00030486
+RBC,Visa,2024-02-24,185.00,Bell Internet
+CIBC,Amex,2024-02-26,52.30,The Keg Steakhouse
+TD,Mastercard,2024-02-27,-2000.00,CIBC Monthly Payment
+RBC,Visa,2024-02-28,39.80,Amazon.ca
+BMO,Discover,2024-03-01,49.00,GoodLife Fitness
+RBC,Visa,2024-03-03,14.75,Tim Hortons
+TD,Mastercard,2024-03-04,156.40,Costco
+CIBC,Amex,2024-03-06,33.60,Uber Eats
+RBC,Visa,2024-03-07,61.90,Shell Gas Station
+BMO,Discover,2024-03-08,28.45,McDonald's
+TD,Mastercard,2024-03-10,95.00,Telus Mobility
+RBC,Visa,2024-03-11,44.20,Sport Chek
+CIBC,Amex,2024-03-13,19.99,Apple App Store
+RBC,Visa,2024-03-15,15.99,Netflix
+BMO,Discover,2024-03-16,72.50,Walmart
+TD,Mastercard,2024-03-17,9.75,Starbucks
+RBC,Visa,2024-03-18,88.30,Uber
+CIBC,Amex,2024-03-19,47.60,Dominos Pizza
+RBC,Visa,2024-03-20,9.99,Spotify
+BMO,Discover,2024-03-21,250.00,Chapters Indigo
+TD,Mastercard,2024-03-22,36.80,PRESTO Card Reload
+RBC,Visa,2024-03-24,115.00,Toronto Hydro
+CIBC,Amex,2024-03-25,58.90,Swiss Chalet
+TD,Mastercard,2024-03-26,-1800.00,RBC Monthly Payment
+RBC,Visa,2024-03-28,43.20,Petro-Canada
+BMO,Discover,2024-04-02,49.00,GoodLife Fitness
+RBC,Visa,2024-04-03,11.85,Tim Hortons
+TD,Mastercard,2024-04-05,78.45,Amazon.ca
+CIBC,Amex,2024-04-06,55.20,DoorDash
+RBC,Visa,2024-04-08,91.00,Esso Gas Station
+BMO,Discover,2024-04-09,16.90,A&W
+TD,Mastercard,2024-04-10,220.00,Air Canada
+RBC,Visa,2024-04-12,34.75,Moxies Restaurant
+CIBC,Amex,2024-04-13,82.30,Canadian Tire
+RBC,Visa,2024-04-15,15.99,Netflix
+BMO,Discover,2024-04-16,9.25,Starbucks
+TD,Mastercard,2024-04-17,63.40,Uber
+RBC,Visa,2024-04-18,48.90,Shoppers Drug Mart
+CIBC,Amex,2024-04-20,9.99,Spotify
+BMO,Discover,2024-04-21,175.00,Rogers Wireless
+TD,Mastercard,2024-04-23,29.50,IMPARK 00062
+RBC,Visa,2024-04-24,67.80,The Keg Steakhouse
+CIBC,Amex,2024-04-25,-1600.00,TD Monthly Payment
+BMO,Discover,2024-04-27,52.10,Walmart
+RBC,Visa,2024-05-01,49.00,GoodLife Fitness
+TD,Mastercard,2024-05-02,13.95,Tim Hortons
+CIBC,Amex,2024-05-04,132.00,Best Buy
+RBC,Visa,2024-05-05,38.60,Shell Gas Station
+BMO,Discover,2024-05-06,26.75,McDonald's
+TD,Mastercard,2024-05-08,44.50,Uber Eats
+RBC,Visa,2024-05-09,97.00,Bell Internet
+CIBC,Amex,2024-05-14,15.99,Netflix
+BMO,Discover,2024-05-15,8.95,Starbucks
+TD,Mastercard,2024-05-16,71.20,Uber
+RBC,Visa,2024-05-20,9.99,Spotify
+CIBC,Amex,2024-05-22,58.40,Chipotle
+BMO,Discover,2024-05-24,290.00,Costco
+TD,Mastercard,2024-05-25,-2200.00,BMO Monthly Payment
+RBC,Visa,2024-05-27,41.30,Petro-Canada
+BMO,Discover,2024-06-03,49.00,GoodLife Fitness
+RBC,Visa,2024-06-04,15.20,Tim Hortons
+TD,Mastercard,2024-06-06,88.75,Amazon.ca
+CIBC,Amex,2024-06-08,46.30,DoorDash
+RBC,Visa,2024-06-10,75.00,Enbridge Gas
+BMO,Discover,2024-06-12,21.45,Subway
+RBC,Visa,2024-06-15,15.99,Netflix
+TD,Mastercard,2024-06-16,10.50,Starbucks
+CIBC,Amex,2024-06-17,84.60,Uber
+BMO,Discover,2024-06-19,9.99,Spotify
+RBC,Visa,2024-06-20,168.00,WestJet
+TD,Mastercard,2024-06-22,53.80,Canadian Tire
+CIBC,Amex,2024-06-23,38.90,IMPARK 00030486
+RBC,Visa,2024-06-24,95.00,Telus Mobility
+BMO,Discover,2024-06-26,-1750.00,RBC Monthly Payment
+TD,Mastercard,2024-06-27,62.40,Moxies Restaurant
+RBC,Visa,2024-06-28,44.10,Walmart
