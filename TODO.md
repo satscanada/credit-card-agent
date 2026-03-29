@@ -84,9 +84,9 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 ### Phase 2: Database Schema + pgvector (30 min)
 
 - [x] **2.1** Create `src/core/database.py` — async SQLAlchemy engine
-- [ ] **2.2** Create `src/core/models.py` — `Transaction` ORM model with `vector(1024)` column
-- [ ] **2.3** Initialise Alembic — `uv run alembic init alembic`
-- [ ] **2.4** Configure `alembic/env.py` to use async engine and import models
+- [x] **2.2** Create `src/core/models.py` — `Transaction` ORM model with `vector(1024)` column
+- [x] **2.3** Initialise Alembic — `uv run alembic init alembic`
+- [x] **2.4** Configure `alembic/env.py` to use async engine and import models
 - [ ] **2.5** Generate initial migration — `uv run alembic revision --autogenerate -m "initial_schema"`
 - [ ] **2.6** Add `CREATE EXTENSION IF NOT EXISTS vector;` at top of migration `upgrade()` function
 - [ ] **2.7** Add IVFFlat index on `embedding` column in migration

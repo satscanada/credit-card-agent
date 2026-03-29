@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart",
     "pandas",
     "python-dotenv",
+    "pgvector",
     "ruff",
     "mypy",
   ]
