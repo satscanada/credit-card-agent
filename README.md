@@ -253,6 +253,6 @@ src/api/main.py              ← FastAPI app wiring
 
 ## Progress
 
-See `TODO.md` for the full task list with completion status.
-See `DEVELOPMENT_PLAN.md` for architecture decisions.
-See `GUIDE.md` for concept explanations per phase.
+- See `TODO.md` for the full task list with completion status.
+- See `DEVELOPMENT_PLAN.md` for architecture decisions.
+- See `GUIDE.md` for concept explanations per phase.
