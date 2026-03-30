@@ -52,7 +52,7 @@ A hands-on learning project for mastering **agent architecture**, **MCP server d
 ```
 
 **LiteLLM proxy** (port 4000) sits between the agents and LLM providers:
-- Primary: `gemini-2.5-flash-preview-04-17`
+- Primary: `gemini-3-flash-preview`
 - Fallback: `claude-haiku-4-5`
 - Critical: models are prefixed `openai/` via `_proxy_model()` to force proxy routing (see `src/core/litellm_config.py`)
 
