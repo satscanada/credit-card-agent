@@ -1,0 +1,363 @@
+{
+  "info": {
+    "name": "Credit Card Agent API",
+    "description": "All endpoints for the Credit Card Agent project.\n\nPort assignments:\n- API server:  http://localhost:7102\n- MCP server:  http://localhost:7101\n\nStart servers before testing:\n  uv run uvicorn src.mcp_server.main:app --port 7101 --reload\n  uv run uvicorn src.api.main:app --port 7102 --reload",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "api_base",
+      "value": "http://localhost:7102",
+      "type": "string"
+    },
+    {
+      "key": "mcp_base",
+      "value": "http://localhost:7101",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API Health",
+          "request": {
+            "method": "GET",
+            "url": "{{api_base}}/health",
+            "description": "Verify the API server is running."
+          }
+        },
+        {
+          "name": "MCP Health",
+          "request": {
+            "method": "GET",
+            "url": "{{mcp_base}}/health",
+            "description": "Verify the MCP server is running."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upload",
+      "item": [
+        {
+          "name": "Upload CSV",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/upload",
+            "description": "Upload a CSV file of credit card transactions.\n\nIn Postman: Body → form-data → key=file (type=File) → select tests/fixtures/sample_transactions.csv",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select your .csv file"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "List Transactions (default)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/transactions?page=1&page_size=20",
+              "host": ["{{api_base}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "20" }
+              ]
+            },
+            "description": "Paginated transaction list, newest first."
+          }
+        },
+        {
+          "name": "List Transactions (filtered by bank)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/transactions?bank_name=RBC&page=1&page_size=10",
+              "host": ["{{api_base}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "bank_name", "value": "RBC" },
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Transactions (filtered by date range)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/transactions?date_from=2025-01-01&date_to=2025-03-31&page=1&page_size=50",
+              "host": ["{{api_base}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "date_from", "value": "2025-01-01" },
+                { "key": "date_to", "value": "2025-03-31" },
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "50" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Single Transaction",
+          "request": {
+            "method": "GET",
+            "url": "{{api_base}}/api/transactions/REPLACE_WITH_REAL_ID",
+            "description": "Replace REPLACE_WITH_REAL_ID with an id from the list response."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Chat — spending analysis",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What are my top 3 spending categories this month?\"\n}"
+            },
+            "description": "Routes to Analysis Agent. Returns response + agent name."
+          }
+        },
+        {
+          "name": "Chat — dining expenses",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Show me all my dining expenses over $50\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Chat — subscription query (routes to Subscription Agent)",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What subscriptions am I paying for?\"\n}"
+            },
+            "description": "Contains keyword 'subscriptions' — routes to Subscription Agent."
+          }
+        },
+        {
+          "name": "Chat — recurring charges",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Do I have any recurring charges I might have forgotten about?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Chat — grocery purchases",
+          "request": {
+            "method": "POST",
+            "url": "{{api_base}}/api/chat",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Show me all grocery purchases over $30\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Stats Summary — monthly",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/summary?period=month",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "summary"],
+              "query": [
+                { "key": "period", "value": "month" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stats Summary — quarterly",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/summary?period=quarter",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "summary"],
+              "query": [
+                { "key": "period", "value": "quarter" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stats Summary — yearly",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/summary?period=year",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "summary"],
+              "query": [
+                { "key": "period", "value": "year" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stats Summary — RBC only",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/summary?period=year&bank_name=RBC",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "summary"],
+              "query": [
+                { "key": "period", "value": "year" },
+                { "key": "bank_name", "value": "RBC" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subscriptions (default threshold 0.7)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/subscriptions",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "subscriptions"]
+            }
+          }
+        },
+        {
+          "name": "Subscriptions (lower threshold 0.5)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_base}}/api/stats/subscriptions?confidence_threshold=0.5",
+              "host": ["{{api_base}}"],
+              "path": ["api", "stats", "subscriptions"],
+              "query": [
+                { "key": "confidence_threshold", "value": "0.5" }
+              ]
+            },
+            "description": "Lower threshold returns more (less certain) subscriptions."
+          }
+        }
+      ]
+    },
+    {
+      "name": "MCP Tools (direct)",
+      "item": [
+        {
+          "name": "MCP — List Tools",
+          "request": {
+            "method": "GET",
+            "url": "{{mcp_base}}/tools",
+            "description": "Lists all 4 MCP tools with their input schemas."
+          }
+        },
+        {
+          "name": "MCP — query_transactions",
+          "request": {
+            "method": "POST",
+            "url": "{{mcp_base}}/tools/query_transactions",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"min_amount\": 50\n}"
+            }
+          }
+        },
+        {
+          "name": "MCP — get_statistics (month)",
+          "request": {
+            "method": "POST",
+            "url": "{{mcp_base}}/tools/get_statistics",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"month\"\n}"
+            }
+          }
+        },
+        {
+          "name": "MCP — search_similar",
+          "request": {
+            "method": "POST",
+            "url": "{{mcp_base}}/tools/search_similar",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query_text\": \"coffee shop\",\n  \"limit\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "MCP — detect_subscriptions",
+          "request": {
+            "method": "POST",
+            "url": "{{mcp_base}}/tools/detect_subscriptions",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confidence_threshold\": 0.7\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -172,18 +172,18 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 
 ### Phase 6: Google ADK — Analysis Agent (45 min)
 
-- [ ] **6.1** Read Google ADK quickstart — `https://google.github.io/adk-docs/`
-- [ ] **6.2** Create `src/agents/base_agent.py` — shared ADK agent setup, MCP tool adapter
-- [ ] **6.3** Create `src/agents/analysis_agent.py`
+- [x] **6.1** Read Google ADK quickstart — `https://google.github.io/adk-docs/`
+- [x] **6.2** Create `src/agents/base_agent.py` — shared ADK agent setup, MCP tool adapter
+- [x] **6.3** Create `src/agents/analysis_agent.py`
   - System prompt: spending analysis role, currency in CAD, 8 categories
   - Tools: `query_transactions`, `get_statistics`, `search_similar` (via MCP client)
   - Export: `async def run_analysis(query: str) -> str`
-- [ ] **6.4** Test analysis agent:
+- [x] **6.4** Test analysis agent:
   ```python
   result = await run_analysis("What are my top 3 spending categories this month?")
   print(result)
   ```
-- [ ] **6.5** Test analysis agent:
+- [x] **6.5** Test analysis agent:
   ```python
   result = await run_analysis("Show me all my dining expenses over $50")
   print(result)
@@ -191,40 +191,40 @@ Track every task here. Update status as you build. Use this with Claude Code by 
 
 ### Phase 7: Google ADK — Subscription Agent (45 min)
 
-- [ ] **7.1** Create `src/agents/subscription_agent.py`
+- [x] **7.1** Create `src/agents/subscription_agent.py`
   - System prompt: subscription detection role, 35-day window, 5% variance rule
   - Tools: `query_transactions`, `detect_subscriptions` (via MCP client)
   - Export: `async def run_subscription_analysis(query: str) -> str`
-- [ ] **7.2** Test subscription agent:
+- [x] **7.2** Test subscription agent:
   ```python
   result = await run_subscription_analysis("What subscriptions am I paying for?")
   print(result)
   ```
-- [ ] **7.3** Create `src/agents/orchestrator.py`
+- [x] **7.3** Create `src/agents/orchestrator.py`
   - Intent classifier: keyword-based (subscription/recurring/membership → Subscription Agent)
   - Route to appropriate agent
   - Export: `async def run(query: str) -> str`
-- [ ] **7.4** Test orchestrator routes subscription query to Subscription Agent
-- [ ] **7.5** Test orchestrator routes spending query to Analysis Agent
+- [x] **7.4** Test orchestrator routes subscription query to Subscription Agent
+- [x] **7.5** Test orchestrator routes spending query to Analysis Agent
 
 ### Phase 8: FastAPI REST Layer (30 min)
 
-- [ ] **8.1** Create `src/api/schemas.py` — request/response Pydantic models
-- [ ] **8.2** Create `src/api/routers/upload.py`
+- [x] **8.1** Create `src/api/schemas.py` — request/response Pydantic models
+- [x] **8.2** Create `src/api/routers/upload.py`
   - `POST /api/upload` — accept `multipart/form-data` CSV
   - Validate, embed, ingest, return `{upload_id, row_count, errors}`
-- [ ] **8.3** Create `src/api/routers/transactions.py`
+- [x] **8.3** Create `src/api/routers/transactions.py`
   - `GET /api/transactions` — list with pagination + filters
   - `GET /api/transactions/{id}` — single transaction
-- [ ] **8.4** Create `src/api/routers/chat.py`
+- [x] **8.4** Create `src/api/routers/chat.py`
   - `POST /api/chat` — `{message: str}` → `{response: str, agent: str}`
   - Calls orchestrator
-- [ ] **8.5** Create `src/api/routers/stats.py`
+- [x] **8.5** Create `src/api/routers/stats.py`
   - `GET /api/stats/summary` — calls `get_statistics` MCP tool
   - `GET /api/stats/subscriptions` — calls `detect_subscriptions` MCP tool
-- [ ] **8.6** Create `src/api/main.py` — mount all routers, add CORS for localhost:3000
-- [ ] **8.7** Start API — `uv run uvicorn src.api.main:app --port 8000 --reload`
-- [ ] **8.8** Test all endpoints with HTTPie or Postman
+- [x] **8.6** Create `src/api/main.py` — mount all routers, add CORS for localhost:3000
+- [x] **8.7** Start API — `uv run uvicorn src.api.main:app --port 7102 --reload`
+- [x] **8.8** Test all endpoints with HTTPie or Postman
 
 ### Phase 9: Next.js Frontend (45 min)
 
@@ -328,6 +328,63 @@ Goal: make the agent pipeline visible — every chat response should show exactl
   - Collapsed by default; click "Show trace" to expand
 - [ ] **11.7** Wire `AgentTracePanel` into `ChatWindow` — render it after each assistant message bubble
 - [ ] **11.8** Add a global "Show traces" toggle in the chat header (localStorage persisted) — when off, trace panels are hidden but data is still fetched
+
+---
+
+## DAY 3 — A2A Protocol (Agent-to-Agent)
+
+### Phase 12: Learn A2A Protocol (30 min)
+
+Google's open A2A protocol lets agents on different frameworks/hosts discover and call each other over HTTP — the "inter-agent API" that MCP is for tools.
+
+- [ ] **12.1** Read the A2A spec — `https://google.github.io/A2A/` and skim the Python SDK at `https://github.com/google/a2a-python`
+- [ ] **12.2** Understand key concepts:
+  - **Agent Card** (`/.well-known/agent.json`) — the agent's self-description (name, skills, endpoint, auth)
+  - **Task** — a unit of work sent from a client agent to a remote agent (has ID, state machine: submitted → working → completed/failed)
+  - **Message / Part** — structured turn inside a task (TextPart, FilePart, DataPart)
+  - **Streaming** — server-sent events (SSE) for incremental responses
+  - **Push notifications** — webhook callbacks for async task completion
+
+### Phase 13: Expose Analysis Agent as an A2A Server (45 min)
+
+Convert `analysis_agent` into a discoverable A2A service so any A2A-compliant client can call it.
+
+- [ ] **13.1** Install the A2A Python SDK — add `a2a-sdk` to `pyproject.toml`, run `uv sync`
+- [ ] **13.2** Create `src/a2a/analysis_server.py`
+  - Implement `TaskHandler` that calls `run_analysis(task.message.text)`
+  - Serve `/.well-known/agent.json` (Agent Card: name, description, skills)
+  - Mount on port `7201` alongside the existing FastAPI app
+- [ ] **13.3** Create `src/a2a/subscription_server.py`
+  - Same pattern for the Subscription Agent on port `7202`
+- [ ] **13.4** Test Agent Cards are reachable:
+  ```bash
+  curl http://localhost:7201/.well-known/agent.json
+  curl http://localhost:7202/.well-known/agent.json
+  ```
+
+### Phase 14: A2A Client — Orchestrator Calls Remote Agents (30 min)
+
+Replace direct Python function calls in the orchestrator with A2A HTTP calls, simulating a real multi-agent mesh.
+
+- [ ] **14.1** Create `src/a2a/client.py` — thin A2A task client (send message, poll/stream result)
+- [ ] **14.2** Update `src/agents/orchestrator.py`
+  - Add `use_a2a: bool` flag (default `False` so existing tests still pass)
+  - When `use_a2a=True`: discover agent via Agent Card URL, send A2A task, await result
+- [ ] **14.3** Test end-to-end A2A call:
+  ```bash
+  uv run python -c "
+  import asyncio
+  from src.agents.orchestrator import run
+  r, agent, reason = asyncio.run(run('What subscriptions am I paying?', use_a2a=True))
+  print(agent, reason)
+  print(r)
+  "
+  ```
+- [ ] **14.4** Add A2A agent URLs to `.env.example`:
+  ```env
+  A2A_ANALYSIS_AGENT_URL=http://localhost:7201
+  A2A_SUBSCRIPTION_AGENT_URL=http://localhost:7202
+  ```
 
 ---
 

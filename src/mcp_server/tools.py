@@ -192,16 +192,19 @@ async def search_similar(
     embedding = embed_query(inp.query_text)
     embedding_str = "[" + ",".join(str(x) for x in embedding) + "]"
 
-    stmt = text("""
+    # asyncpg prepared statements can't handle ':param::vector' — the '::' cast
+    # conflicts with the ':' bind-parameter prefix.  Inline the vector literal
+    # directly; the value is safe (only floats and brackets from embed_query).
+    stmt = text(f"""
         SELECT id, bank_name, card_type, date, amount, description,
-               1 - (embedding <=> :embedding::vector) AS similarity
+               1 - (embedding <=> '{embedding_str}'::vector) AS similarity
         FROM transactions
         WHERE embedding IS NOT NULL
-        ORDER BY embedding <=> :embedding::vector
+        ORDER BY embedding <=> '{embedding_str}'::vector
         LIMIT :limit
     """)
 
-    result = await session.execute(stmt, {"embedding": embedding_str, "limit": inp.limit})
+    result = await session.execute(stmt, {"limit": inp.limit})
     rows = result.fetchall()
 
     logger.info("search_similar: query=%r returned %d results", inp.query_text, len(rows))
