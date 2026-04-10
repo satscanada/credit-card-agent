@@ -1,0 +1,36 @@
+flowchart TD
+    A[User or API client] --> B[POST /api/chat]
+    B --> C[orchestrator run]
+    C --> D{Intent classifier}
+    D -->|analysis| E[run_analysis]
+    D -->|subscription| F[run_subscription_analysis]
+
+    E --> G[_agent LlmAgent]
+    F --> H[_agent LlmAgent]
+
+    G --> I[ADK Runner run_async]
+    H --> J[ADK Runner run_async]
+
+    I --> K[ADK decides to call FunctionTool]
+    J --> L[ADK decides to call FunctionTool]
+
+    K --> M[analysis tools wrapper functions]
+    L --> N[subscription tools wrapper functions]
+
+    M --> O[mcp_client tool method]
+    N --> O
+
+    O --> P[httpx POST to settings mcp_server_url plus tool path]
+    P --> Q[FastAPI app on localhost 7101]
+    Q --> R[src.mcp_server.tools handlers]
+    R --> S[(Postgres and pgvector)]
+    S --> R
+    R --> Q
+    Q --> O
+    O --> M
+    O --> N
+
+    K --> I
+    L --> J
+    I --> T[LLM final answer]
+    J --> T
